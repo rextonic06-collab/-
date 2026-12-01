@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; }
+  body {
+    font-family:'Inter',Arial,sans-serif; margin:0; padding:18px; color:#e8ecf4; min-height:100vh;
+    background: radial-gradient(circle at 15% 0%, #2a1f5c 0%, transparent 45%),
+                radial-gradient(circle at 90% 10%, #0e3b4f 0%, transparent 40%),
+                #0b0e17;
+    background-attachment: fixed;
+  }
+  .hero {
+    border-radius:20px; padding:26px 22px; margin-bottom:18px; position:relative; overflow:hidden;
+    background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(0,212,255,.18)),
+      url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=60') center/cover;
+    border:1px solid rgba(255,255,255,.12);
+  }
+  .hero::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,14,23,.25), rgba(11,14,23,.85)); }
+  .hero > * { position:relative; z-index:1; }
+  .hero h1 { margin:0 0 4px; font-size:28px; letter-spacing:.3px; }
+  .hero p { margin:0; color:#b9c2d9; font-size:14px; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px; }
+  .card {
+    background:rgba(255,255,255,.05); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px;
+  }
+  .card small { color:#8f9bb8; display:block; font-size:12px; margin-bottom:4px; text-transform:uppercase; letter-spacing:.8px; }
+  .card b { font-size:22px; }
+
+  form {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;
+    background:rgba(255,255,255,.05); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:16px; margin-bottom:18px;
+  }
+  label { font-size:11px; color:#8f9bb8; text-transform:uppercase; letter-spacing:.8px; display:block; margin-bottom:4px; }
+  input, select, textarea {
+    width:100%; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(8,10,18,.7); color:#e8ecf4; font-family:inherit; font-size:14px;
+  }
+  textarea { resize:vertical; min-height:42px; }
+  .full { grid-column:1 / -1; }
+  .btns { grid-column:1 / -1; display:flex; gap:10px; flex-wrap:wrap; }
+  button {
+    padding:11px 18px; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-family:inherit; color:#fff;
+    background:linear-gradient(135deg,#7c5cff,#00c2ff);
+  }
+  button.alt { background:rgba(255,255,255,.1); }
+  button.del { padding:5px 10px; background:rgba(248,81,73,.2); color:#ff8b85; font-size:12px; }
+
+  .wrap { overflow-x:auto; border-radius:16px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.04); }
+  table { width:100%; border-collapse:collapse; font-size:13px; min-width:1100px; }
+  th { text-align:left; padding:12px 10px; color:#8f9bb8; font-size:11px; text-transform:uppercase; letter-spacing:.8px; background:rgba(255,255,255,.05); }
+  td { padding:11px 10px; border-top:1px solid rgba(255,255,255,.07); vertical-align:top; }
+  .win { color:#3ddc97; font-weight:600; } .loss { color:#ff6b6b; font-weight:600; }
+  .tag { padding:2px 8px; border-radius:20px; font-size:11px; background:rgba(124,92,255,.25); }
+  .long { color:#3ddc97; } .short { color:#ff6b6b; }
+  .empty { text-align:center; padding:30px; color:#8f9bb8; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Trading Journal</h1>
+  <p>Log it. Review it. Learn from it.</p>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<form id="form">
+  <div><label>Date</label><input type="date" id="date" required></div>
+  <div><label>Market</label>
+    <select id="market">
+      <option>Crypto</option><option>Stocks</option><option>Forex</option>
+      <option>Futures</option><option>Options</option><option>Commodities</option><option>Indices</option>
+    </select>
+  </div>
+  <div><label>Symbol</label><input type="text" id="symbol" placeholder="BTCUSDT" required></div>
+  <div><label>Time (entry)</label><input type="time" id="time"></div>
+  <div><label>Time (exit)</label><input type="time" id="timeExit"></div>
+  <div><label>Side</label>
+    <select id="side"><option value="long">Long</option><option value="short">Short</option></select>
+  </div>
+  <div><label>Entry price</label><input type="number" step="any" id="entry" required></div>
+  <div><label>Exit price</label><input type="number" step="any" id="exit" required></div>
+  <div><label>Stop loss</label><input type="number" step="any" id="sl"></div>
+  <div><label>Target</label><input type="number" step="any" id="tp"></div>
+  <div><label>Lot size</label><input type="number" step="any" id="lots" required></div>
+  <div><label>Quantity per lot</label><input type="number" step="any" id="lotUnit" value="1"></div>
+  <div><label>Fees</label><input type="number" step="any" id="fees" value="0"></div>
+  <div><label>Strategy</label><input type="text" id="strategy" placeholder="ORB, Trendline..."></div>
+  <div class="full"><label>What I learned</label><textarea id="lesson" placeholder="Lesson from this trade..."></textarea></div>
+  <div class="btns">
+    <button type="submit">Add trade</button>
+    <button type="button" class="alt" id="exportBtn">Export CSV</button>
+  </div>
+</form>
+
+<div class="wrap">
+<table>
+  <thead><tr>
+    <th>Date</th><th>Market</th><th>Symbol</th><th>Time</th><th>Side</th><th>Entry</th><th>Exit</th>
+    <th>Lots</th><th>Risk:Reward</th><th>Strategy</th><th>P&amp;L</th><th>Lesson</th><th></th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+
+<script>
+const KEY = 'trading_journal_v2';
+let trades = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+function pnl(t) {
+  const diff = t.side === 'long' ? t.exit - t.entry : t.entry - t.exit;
+  return diff * t.lots * t.lotUnit - t.fees;
+}
+
+function rr(t) {
+  if (!t.sl || !t.tp) return '-';
+  const risk = Math.abs(t.entry - t.sl);
+  const reward = Math.abs(t.tp - t.entry);
+  return risk ? '1 : ' + (reward / risk).toFixed(2) : '-';
+}
+
+function save() { localStorage.setItem(KEY, JSON.stringify(trades)); }
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function render() {
+  const rows = document.getElementById('rows');
+  if (!trades.length) {
+    rows.innerHTML = '<tr><td class="empty" colspan="13">No trades yet. Add your first one above.</td></tr>';
+  } else {
+    rows.innerHTML = trades.map((t, i) => ({ t, i })).reverse().map(({ t, i }) => {
+      const p = pnl(t);
+      return `<tr>
+        <td>${esc(t.date)}</td><td><span class="tag">${esc(t.market)}</span></td><td>${esc(t.symbol)}</td>
+        <td>${esc(t.time)}${t.timeExit ? ' → ' + esc(t.timeExit) : ''}</td>
+        <td class="${t.side}">${t.side.toUpperCase()}</td><td>${t.entry}</td><td>${t.exit}</td>
+        <td>${t.lots}</td><td>${rr(t)}</td><td>${esc(t.strategy)}</td>
+        <td class="${p >= 0 ? 'win' : 'loss'}">${p.toFixed(2)}</td><td>${esc(t.lesson)}</td>
+        <td><button class="del" onclick="del(${i})">Delete</button></td></tr>`;
+    }).join('');
+  }
+  stats();
+}
+
+function stats() {
+  const n = trades.length;
+  const pn = trades.map(pnl);
+  const wins = pn.filter(x => x > 0), losses = pn.filter(x => x <= 0);
+  const total = pn.reduce((a, b) => a + b, 0);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const gw = wins.reduce((a, b) => a + b, 0);
+  const gl = Math.abs(losses.reduce((a, b) => a + b, 0));
+  const pf = gl ? (gw / gl).toFixed(2) : (gw ? '∞' : '0');
+  let peak = 0, run = 0, dd = 0;
+  pn.forEach(x => { run += x; peak = Math.max(peak, run); dd = Math.max(dd, peak - run); });
+  const items = [
+    ['Total trades', n],
+    ['Net P&L', `<span class="${total >= 0 ? 'win' : 'loss'}">${total.toFixed(2)}</span>`],
+    ['Win rate', (n ? wins.length / n * 100 : 0).toFixed(1) + '%'],
+    ['Avg win', avg(wins).toFixed(2)],
+    ['Avg loss', avg(losses).toFixed(2)],
+    ['Profit factor', pf],
+    ['Max drawdown', dd.toFixed(2)]
+  ];
+  document.getElementById('stats').innerHTML =
+    items.map(([k, v]) => `<div class="card"><small>${k}</small><b>${v}</b></div>`).join('');
+}
+
+function del(i) {
+  if (!confirm('Delete this trade?')) return;
+  trades.splice(i, 1);
+  save();
+  render();
+}
+
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const g = id => document.getElementById(id).value;
+  trades.push({
+    date: g('date'), market: g('market'), symbol: g('symbol').toUpperCase(),
+    time: g('time'), timeExit: g('timeExit'), side: g('side'),
+    entry: parseFloat(g('entry')), exit: parseFloat(g('exit')),
+    sl: parseFloat(g('sl')) || 0, tp: parseFloat(g('tp')) || 0,
+    lots: parseFloat(g('lots')), lotUnit: parseFloat(g('lotUnit')) || 1,
+    fees: parseFloat(g('fees')) || 0, strategy: g('strategy'), lesson: g('lesson')
+  });
+  save();
+  e.target.reset();
+  document.getElementById('fees').value = 0;
+  document.getElementById('lotUnit').value = 1;
+  document.getElementById('date').valueAsDate = new Date();
+  render();
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const q = s => '"' + String(s || '').replace(/"/g, '""') + '"';
+  const head = ['date','market','symbol','time_in','time_out','side','entry','exit','sl','tp','lots','lot_unit','fees','risk_reward','strategy','pnl','lesson'];
+  const lines = [head.join(',')].concat(trades.map(t => [
+    t.date, t.market, t.symbol, t.time, t.timeExit, t.side, t.entry, t.exit, t.sl, t.tp,
+    t.lots, t.lotUnit, t.fees, q(rr(t)), q(t.strategy), pnl(t).toFixed(2), q(t.lesson)
+  ].join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'trading_journal.csv';
+  a.click();
+});
+
+document.getElementById('date').valueAsDate = new Date();
+render();
+</script>
+</body>
+  </html>
